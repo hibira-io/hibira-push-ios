@@ -1,8 +1,9 @@
 # Hibira Push and Chat for iOS and macOS
 
-This package has two libraries: `HibiraPush` for push notifications, and
+This package has three libraries: `HibiraPush` for push notifications,
 `HibiraChat` for the [Hibira Chat API](https://hibira.io/chat-api)
-(see [Chat](#chat)).
+(see [Chat](#chat)), and `HibiraChatUI`, ready-made SwiftUI chat screens
+(see [Chat UI kit](#chat-ui-kit)).
 
 Swift client for [Hibira Push](https://hibira.io), the push notification
 service of Hibira. Hibira Push speaks a Beams-compatible device API, and this
@@ -19,7 +20,7 @@ Swift Package Manager only. In Xcode choose File > Add Package Dependencies
 and enter `https://github.com/hibira-io/hibira-push-ios`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.3.0")
+.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.4.0")
 ```
 
 and add the `HibiraPush` product to your target.
@@ -192,6 +193,67 @@ registered under the same user ID (`setUserId`).
 ### 中文摘要
 
 `HibiraChat` 是 Hibira Chat API 的 iOS / macOS 用戶端，沒有其他相依套件：`ChatClient` 呼叫使用者路由（對話、訊息紀錄、傳送、編輯、刪除、表情回應、檢舉、已讀、輸入中、翻譯、使用者語言、附件上傳），`ChatSocket` 用 `URLSessionWebSocketTask` 連線並以使用者身分登入，收 `chat.*` 即時事件。`ConversationModel`（單一對話：訊息、往前翻頁、輸入中、已讀，重連後自動補齊）和 `ConversationListModel`（含未讀數的對話列表）是可直接給 SwiftUI 用的 `ObservableObject`。App 需要你的後端提供使用者 token（用 app secret 簽的 JWT）和使用者認證端點（`pusher.authenticateUser`）；建立對話、加成員仍由你的後端呼叫。
+
+## Chat UI kit
+
+`HibiraChatUI` puts ready-made SwiftUI screens on top of `HibiraChat`, so an
+app gets a working chat with a few lines (iOS 15 / macOS 12, no other
+dependencies):
+
+- **`ConversationListView`**: the user's conversations, latest first, with
+  avatar, title, last-message preview, time and unread badge; live, with
+  pull to refresh and paging.
+- **`ConversationView`**: one conversation: bubbles grouped by sender, day
+  separators, older messages as the user scrolls up, "Seen" under your last
+  read message, typing indicator, reaction chips, images and files (system
+  file importer built in), edited/deleted states, and a long-press menu to
+  react, copy, edit, delete, translate or report.
+- **`ChatComposer`**, **`ChatTypingIndicator`**, **`ChatAvatar`** and
+  `ChatFormat` on their own, for custom layouts.
+- **`.hibiraChatTheme(...)`**: `ChatColors.light` / `.dark` (follows the
+  colour scheme by default) or your own, built-in strings in English,
+  繁體中文, 简体中文, 日本語, 한국어, ไทย and Tiếng Việt, all replaceable.
+
+Using an AI coding assistant? Add the [Hibira MCP server](https://hibira.io/mcp-server)
+and ask: *"Add a chat tab with Hibira's SwiftUI chat UI kit, with a
+user-token endpoint on my server."*
+
+Add the `HibiraChatUI` product of this package (`from: "1.4.0"`), then:
+
+```swift
+import HibiraChat
+import HibiraChatUI
+import SwiftUI
+
+struct ChatTab: View {
+    let chat: ChatClient   // with a ChatSocket connected, as in Chat above
+
+    var body: some View {
+        NavigationView {
+            ConversationListView(client: chat) { conversation in
+                selected = conversation.id
+            }
+            .navigationTitle("Chats")
+            .background(NavigationLink(isActive: .constant(selected != nil)) {
+                ConversationView(client: chat, conversationId: selected ?? "", language: "zh-TW")
+            } label: { EmptyView() })
+        }
+        .hibiraChatTheme(displayName: { users[$0]?.name ?? $0 },
+                         avatarURL: { users[$0]?.photo })
+    }
+    @State private var selected: String?
+}
+```
+
+Pass `colors: ChatColors.light` with your own `accent` to restyle, `strings:`
+a copy of `ChatStrings.english` with changes to reword, and
+`allowAttachments: false` to hide the file button. The list asks the server
+for each conversation's last message (`include=last_message`);
+`previews: false` skips it.
+
+### 中文摘要
+
+`HibiraChatUI` 是現成的 SwiftUI 聊天畫面：`ConversationListView`（對話列表，含最後一則訊息預覽、時間、未讀數）與 `ConversationView`（訊息泡泡、日期分隔、往上捲載入更早訊息、已讀、輸入中、表情回應、圖片與檔案、長按選單可回應／複製／編輯／刪除／翻譯／檢舉）。`.hibiraChatTheme(...)` 可設定淺色／深色、7 種語言字串、使用者名稱與頭像；不需要其他套件。
 
 ## Moving from the Beams Swift SDK
 

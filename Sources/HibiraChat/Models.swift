@@ -35,14 +35,17 @@ public struct ChatConversation: Codable, Hashable, Identifiable, Sendable {
     public var updatedAt: String?
     /// In conversation lists: messages after the user's read_seq that are not system messages.
     public var unread: Int?
+    /// In lists asked with previews: the newest message the user may see.
+    public var lastMessage: ChatMessage?
 
     enum CodingKeys: String, CodingKey {
         case id, name, metadata, members, unread
-        case lastSeq = "last_seq", createdAt = "created_at", updatedAt = "updated_at"
+        case lastSeq = "last_seq", createdAt = "created_at", updatedAt = "updated_at", lastMessage = "last_message"
     }
 
     public init(id: String, name: String? = nil, metadata: [String: JSONValue] = [:], members: [ChatMember] = [],
-                lastSeq: Int = 0, createdAt: String? = nil, updatedAt: String? = nil, unread: Int? = nil) {
+                lastSeq: Int = 0, createdAt: String? = nil, updatedAt: String? = nil, unread: Int? = nil,
+                lastMessage: ChatMessage? = nil) {
         self.id = id
         self.name = name
         self.metadata = metadata
@@ -51,6 +54,7 @@ public struct ChatConversation: Codable, Hashable, Identifiable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.unread = unread
+        self.lastMessage = lastMessage
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,6 +67,7 @@ public struct ChatConversation: Codable, Hashable, Identifiable, Sendable {
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
         updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
         unread = try c.decodeIfPresent(Int.self, forKey: .unread)
+        lastMessage = try c.decodeIfPresent(ChatMessage.self, forKey: .lastMessage)
     }
 
     /// How far `userId` has read, or 0.
