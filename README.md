@@ -100,6 +100,15 @@ version). Set tags on the device with:
 PushNotifications.shared.setTags(["plan": "pro", "trial": nil]) // nil deletes
 ```
 
+### Journeys
+
+A journey in the portal set to "When an event happens" starts when the app
+reports that event:
+
+```swift
+PushNotifications.shared.track("purchase") // 1 to 64 letters, digits, _ . : -
+```
+
 ### In-app messages
 
 Pop-ups and banners made in the portal (Push → In-app messages) or with the
@@ -130,7 +139,7 @@ HibiraInApp.trigger("checkout")
 - Views, clicks per button and dismissals show in the portal per message.
 
 #### 中文摘要
-`PushNotifications.shared.setTags` 設定裝置 tag；SDK 會自動回報使用階段。`HibiraInApp.start` 後，App 內訊息會在開啟 App 或 `trigger("事件")` 時以原生彈窗、全螢幕或上下橫幅顯示，支援動態字級、深色模式與 VoiceOver，頻率記在裝置上。
+`PushNotifications.shared.setTags` 設定裝置 tag；`track("purchase")` 回報事件，讓裝置進入設成「發生某個事件時」的旅程；SDK 會自動回報使用階段。`HibiraInApp.start` 後，App 內訊息會在開啟 App 或 `trigger("事件")` 時以原生彈窗、全螢幕或上下橫幅顯示，支援動態字級、深色模式與 VoiceOver，頻率記在裝置上。
 
 ## Chat
 

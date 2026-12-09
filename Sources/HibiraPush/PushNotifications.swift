@@ -82,6 +82,19 @@ import Foundation
     }
 
     /**
+     Report an event, such as `"purchase"`, that can start a journey set to "When an event happens" in the Hibira portal.
+
+     Does nothing until the device is registered.
+
+     - Parameter name: 1 to 64 letters, digits, `_`, `.`, `:` or `-`.
+     - Returns: false when the name is invalid or the device is not registered yet.
+     */
+    @discardableResult
+    public func track(_ name: String) -> Bool {
+        return Engage.track(instanceId, name)
+    }
+
+    /**
      Register to receive remote notifications via Apple Push Notification service.
 
      Convenience method is using `.alert`, `.sound`, and `.badge` as default authorization options.

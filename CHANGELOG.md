@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   dismiss reports.
 - Push: `PushNotifications.shared.setTags` and automatic session reports for
   segments.
+- Push: `PushNotifications.shared.track(_:)` reports an event that can start a
+  journey.
 - The `HibiraWaitingRoom` library: `WaitingRoom` (an `ObservableObject`) queues
   the app for a Hibira waiting room, follows the line live with polling as a
   fallback, trades the ticket for a pass, and keeps the ticket in a

@@ -89,6 +89,27 @@ enum Engage {
         report(instanceId, body)
     }
 
+    private static let eventChars = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-")
+
+    /// Whether `name` can name a journey event: 1 to 64 letters, digits, `_ . : -`.
+    static func validEventName(_ name: String) -> Bool {
+        return !name.isEmpty && name.count <= 64 && name.unicodeScalars.allSatisfy { eventChars.contains($0) }
+    }
+
+    /// The report body for a journey event.
+    static func trackBody(device: String, name: String) -> [String: Any] {
+        return ["event": "track", "name": name, "deviceId": device]
+    }
+
+    /// Reports an event that can start a journey; false when the name is
+    /// invalid or the device is not registered yet.
+    @discardableResult
+    static func track(_ instanceId: String, _ name: String) -> Bool {
+        guard validEventName(name), let device = deviceId(instanceId) else { return false }
+        report(instanceId, trackBody(device: device, name: name))
+        return true
+    }
+
     static func report(_ instanceId: String, _ body: [String: Any]) {
         guard let url = URL(string: "\(Endpoint.current)/reporting_api/v2/instances/\(enc(instanceId))/events") else { return }
         send("POST", url, body) { _, _ in }

@@ -154,6 +154,20 @@ import Foundation
     }
 
     /**
+     Report an event, such as `"purchase"`, that can start a journey set to "When an event happens" in the Hibira portal.
+
+     For example: `PushNotifications.track("purchase")`
+
+     - Parameter name: 1 to 64 letters, digits, `_`, `.`, `:` or `-`.
+     - Returns: false when `start` was not called, the name is invalid or the device is not registered yet.
+     */
+    @discardableResult
+    public static func track(_ name: String) -> Bool {
+        guard let instance = instance else { return false }
+        return instance.track(name)
+    }
+
+    /**
      Disable the push service.
      
      This will remove everything associated with push notifications from the device and the server.
