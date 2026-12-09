@@ -1,10 +1,12 @@
 # Hibira Push and Chat for iOS and macOS
 
-This package has four libraries: `HibiraPush` for push notifications,
+This package has five libraries: `HibiraPush` for push notifications,
 `HibiraChat` for the [Hibira Chat API](https://hibira.io/chat-api)
 (see [Chat](#chat)), `HibiraChatUI`, ready-made SwiftUI chat screens
-(see [Chat UI kit](#chat-ui-kit)), and `HibiraWaitingRoom` for queueing inside
-the app for a [Hibira waiting room](https://hibira.io/waiting-room) (see [Waiting room](#waiting-room)).
+(see [Chat UI kit](#chat-ui-kit)), `HibiraWaitingRoom` for queueing inside
+the app for a [Hibira waiting room](https://hibira.io/waiting-room) (see [Waiting room](#waiting-room)),
+and `HibiraLiveChat`, your [Hibira Live Chat](https://hibira.io/live-chat) support chat
+inside the app (see [Live Chat in your app](#live-chat-in-your-app)).
 
 Swift client for [Hibira Push](https://hibira.io), the push notification
 service of Hibira. Hibira Push speaks a Beams-compatible device API, and this
@@ -318,6 +320,55 @@ user token your server signs).
 ### 中文摘要
 
 `HibiraWaitingRoom` 讓 iOS / macOS App 在呼叫受等候室保護的 API 前先排隊，和網站訪客排同一條隊，沒有其他相依套件。`WaitingRoom` 是可直接給 SwiftUI 用的 `ObservableObject`：透過房間頻道即時更新順位（斷線時改為輪詢），輪到時用票券換通行證，票券存在 `UserDefaultsTicketStore`，App 重開不會掉位置。輪到後用 `authorize(&request)` 把通行證放進 `hibira_wr_<room>` cookie，網站現有的 Cloudflare、Fastly、Akamai 範本與各語言伺服器端驗證不用改。`code:` 可帶存取碼或伺服器簽的邀請：插隊碼直接輪到（`priority: true`），僅限邀請的房間沒有或碼錯會回 `.failed`，開放的房間碼錯仍會排隊並設定 `codeError`。
+
+## Live Chat in your app
+
+`HibiraLiveChat` shows your [Hibira Live Chat](https://hibira.io/live-chat)
+workspace's chat full screen inside the app: the same AI assistant, team inbox,
+business hours, help articles, photos and files, and look as the website widget.
+Conversations carry on between launches. It has no other dependency.
+
+1. In Live Chat › Mobile apps, add the app's bundle ID (`com.example.shop`).
+   Each app counts as one site of your plan.
+2. Add the `HibiraLiveChat` product to your target, then:
+
+```swift
+import HibiraLiveChat
+import SwiftUI
+
+struct HelpButton: View {
+    @State private var chat = false
+
+    var body: some View {
+        Button("Chat with us") { chat = true }
+            .fullScreenCover(isPresented: $chat) {
+                LiveChatView(LiveChatOptions(workspace: "ws_...", screen: "orders")) { event in
+                    if event == .close { chat = false }
+                }
+            }
+    }
+}
+```
+
+UIKit: `HibiraLiveChat.present(LiveChatOptions(workspace: "ws_..."), from: self)`.
+
+| Option | |
+| --- | --- |
+| `workspace` | The workspace ID (Live Chat › Widget). |
+| `appID` | The bundle ID listed in Mobile apps; `Bundle.main.bundleIdentifier` by default. |
+| `user` | `LiveChatUser(id:hash:name:email:)` for a signed-in user. `hash` is HMAC-SHA256 of the ID with the workspace's identity secret, made on your server (Live Chat › Widget › Verified visitors). |
+| `name`, `email` | A guest's details, when the app knows them. |
+| `screen` | The screen that opened the chat; the team sees `app://<bundle ID>/<screen>`. |
+| `topic` | `"sales"` marks a new conversation as a sales inquiry. |
+| `language`, `color` | Override the device language and the workspace colour. |
+
+`onEvent` gets `.ready`, `.close` and `.message(name:text:)` when the team
+writes while the chat is open. Links in messages open in the system browser.
+Guide: [hibira.io/guides/live-chat-mobile](https://hibira.io/guides/live-chat-mobile).
+
+### 中文摘要
+
+`HibiraLiveChat` 在 App 內以全螢幕顯示 Hibira Live Chat，AI 助理、客服收件匣、營業時間和外觀都跟網站上的小工具一樣，重新開啟 App 時對話會延續。先在 Live Chat › Mobile apps 加入 App 的 bundle ID（每個 App 算方案裡的一個網站），再用 SwiftUI 的 `LiveChatView` 或 UIKit 的 `HibiraLiveChat.present` 開啟。已登入的使用者可帶 `LiveChatUser`，hash 由你的伺服器用身分密鑰產生。
 
 ## Moving from the Beams Swift SDK
 

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.4.0] - Unreleased
 
 ### Added
+- The `HibiraLiveChat` library: `LiveChatView` (SwiftUI) and
+  `LiveChatViewController` / `HibiraLiveChat.present` (UIKit) show a Hibira
+  Live Chat workspace's chat full screen in the app, with verified users
+  (`LiveChatUser`), guest name and email, the screen that opened it, topic,
+  language and colour, and `.ready` / `.close` / `.message` events. Links open
+  in the system browser.
 - The `HibiraWaitingRoom` library: `WaitingRoom` (an `ObservableObject`) queues
   the app for a Hibira waiting room, follows the line live with polling as a
   fallback, trades the ticket for a pass, and keeps the ticket in a
