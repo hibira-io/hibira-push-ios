@@ -25,3 +25,6 @@ jobs:
           key: spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
       - run: swift build
       - run: swift test
+      # The chat UI kit's UIKit code paths only build for iOS.
+      - run: xcodebuild -scheme HibiraPush-Package -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation build | tail -n 30
+        shell: bash -o pipefail {0}
