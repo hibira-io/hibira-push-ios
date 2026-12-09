@@ -1,9 +1,10 @@
 # Hibira Push and Chat for iOS and macOS
 
-This package has three libraries: `HibiraPush` for push notifications,
+This package has four libraries: `HibiraPush` for push notifications,
 `HibiraChat` for the [Hibira Chat API](https://hibira.io/chat-api)
-(see [Chat](#chat)), and `HibiraChatUI`, ready-made SwiftUI chat screens
-(see [Chat UI kit](#chat-ui-kit)).
+(see [Chat](#chat)), `HibiraChatUI`, ready-made SwiftUI chat screens
+(see [Chat UI kit](#chat-ui-kit)), and `HibiraWaitingRoom` for queueing inside
+the app for a [Hibira waiting room](https://hibira.io/waiting-room) (see [Waiting room](#waiting-room)).
 
 Swift client for [Hibira Push](https://hibira.io), the push notification
 service of Hibira. Hibira Push speaks a Beams-compatible device API, and this
@@ -297,6 +298,69 @@ for each conversation's last message (`include=last_message`);
 ### 中文摘要
 
 `HibiraChatUI` 是現成的 SwiftUI 聊天畫面：`ConversationListView`（對話列表，含最後一則訊息預覽、時間、未讀數）與 `ConversationView`（訊息泡泡、日期分隔、往上捲載入更早訊息、已讀、輸入中、表情回應、圖片與檔案、長按選單可回應／複製／編輯／刪除／翻譯／檢舉）。`.hibiraChatTheme(...)` 可設定淺色／深色、7 種語言字串、使用者名稱與頭像；不需要其他套件。
+
+## Waiting room
+
+`HibiraWaitingRoom` queues the app for a [Hibira waiting room](https://hibira.io/guides/waiting-room)
+before it calls an API the room protects, the same line web visitors join. It
+has no other dependency. It follows the line live over the room's channel
+(polling when the socket is down), trades the ticket for a pass on the app's
+turn, and keeps the ticket so a restart doesn't lose the place.
+
+Add the `HibiraWaitingRoom` product to your target, then:
+
+```swift
+import HibiraWaitingRoom
+import SwiftUI
+
+struct DropView: View {
+    @StateObject private var line = WaitingRoom(key: "YOUR_APP_KEY", room: "spring-drop",
+                                                store: UserDefaultsTicketStore())
+
+    var body: some View {
+        Group {
+            switch line.state {
+            case .joining: ProgressView()
+            case let .waiting(position, _, eta, _):
+                Text("You're number \(position)" + (eta.map { ", about \(Int($0.rounded(.up))) min" } ?? ""))
+            case .draw: Text("Your place is drawn when the line opens.")
+            case .turn: CheckoutView(line: line)
+            case .closed: Text("This line has closed.")
+            case let .failed(code, message, _): Text(message.isEmpty ? code : message)
+            }
+        }
+        .onAppear { line.start() }
+        .onDisappear { line.leave() }
+    }
+}
+```
+
+On the app's turn, send the pass with each call to the protected API:
+
+```swift
+var request = URLRequest(url: URL(string: "https://shop.example.com/api/checkout")!)
+line.authorize(&request) // Cookie: hibira_wr_spring-drop=<pass>
+```
+
+The pass goes in the cookie `hibira_wr_<room>`, so the gates you already run
+for the website (the Cloudflare, Fastly and Akamai templates, the Node, PHP,
+Python and Go helpers) accept app calls with no change.
+`WaitingRoom.passCookie(room:pass:)` gives the header value if you build
+requests yourself.
+
+**Access codes and invites.** Pass `code:` (an access code from the room's
+settings, or a signed invite your server made) to skip the line or to get into
+an invite-only room. A skip code ends in `.turn(..., priority: true)` right
+away. In an invite-only room a missing or wrong code ends in
+`.failed(code: "code_required" | "bad_code" | "code_expired" | "code_used_up", ...)`;
+in an open room a wrong code still queues the app and sets `codeError`.
+
+**One place per customer.** For rooms with that setting, pass `user:` (the
+user token your server signs).
+
+### 中文摘要
+
+`HibiraWaitingRoom` 讓 iOS / macOS App 在呼叫受等候室保護的 API 前先排隊，和網站訪客排同一條隊，沒有其他相依套件。`WaitingRoom` 是可直接給 SwiftUI 用的 `ObservableObject`：透過房間頻道即時更新順位（斷線時改為輪詢），輪到時用票券換通行證，票券存在 `UserDefaultsTicketStore`，App 重開不會掉位置。輪到後用 `authorize(&request)` 把通行證放進 `hibira_wr_<room>` cookie，網站現有的 Cloudflare、Fastly、Akamai 範本與各語言伺服器端驗證不用改。`code:` 可帶存取碼或伺服器簽的邀請：插隊碼直接輪到（`priority: true`），僅限邀請的房間沒有或碼錯會回 `.failed`，開放的房間碼錯仍會排隊並設定 `codeError`。
 
 ## Moving from the Beams Swift SDK
 
