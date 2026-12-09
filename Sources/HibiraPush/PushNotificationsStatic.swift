@@ -15,6 +15,8 @@ import Foundation
     }
 
     private static var instance: PushNotifications?
+    /// The started instance's ID, for Live Activities.
+    static var currentInstanceId: String? { return instance?.instanceId }
     static var tokenProvider = [String: TokenProvider]()
 
     /**
@@ -137,6 +139,36 @@ import Foundation
             fatalError("PushNotifications.shared.start must have been called first")
         }
     }
+    /**
+     Set tags on this device for segments in the Hibira portal. A `nil` value deletes the key.
+
+     For example: `PushNotifications.shared.setTags(["plan": "pro", "trial": nil])`
+
+     - Parameter tags: Keys of up to 64 letters, digits, `_`, `.` or `-`; values up to 256 characters.
+     - Parameter completion: Called on the main queue with nil once the server has the tags.
+     */
+    public static func setTags(_ tags: [String: String?], completion: @escaping (Error?) -> Void = { _ in }) {
+        guard let instance = instance else {
+            completion(PushNotificationsError.error("[PushNotifications] - `start` must be called before `setTags`"))
+            return
+        }
+        instance.setTags(tags, completion: completion)
+    }
+
+    /**
+     Report an event, such as `"purchase"`, that can start a journey set to "When an event happens" in the Hibira portal.
+
+     For example: `PushNotifications.track("purchase")`
+
+     - Parameter name: 1 to 64 letters, digits, `_`, `.`, `:` or `-`.
+     - Returns: false when `start` was not called, the name is invalid or the device is not registered yet.
+     */
+    @discardableResult
+    public static func track(_ name: String) -> Bool {
+        guard let instance = instance else { return false }
+        return instance.track(name)
+    }
+
     /**
      Disable the push service.
      

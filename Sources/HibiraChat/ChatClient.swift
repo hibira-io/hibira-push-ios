@@ -26,6 +26,9 @@ public final class ChatClient: @unchecked Sendable {
     /// Chat events for this user, from ``handleEvent(name:data:)`` or a ``ChatSocket``.
     public let events = PassthroughSubject<ChatEvent, Never>()
 
+    /// `chat.call` events: calls starting, people joining and leaving, calls ending.
+    public let callEvents = PassthroughSubject<ChatCallEvent, Never>()
+
     /// Fires each time the realtime connection is (re)established, so views can read what they missed.
     public let live = PassthroughSubject<Void, Never>()
 
@@ -93,6 +96,11 @@ public final class ChatClient: @unchecked Sendable {
 
     @discardableResult
     public func handleEvent(name: String, data: Data) -> Bool {
+        if name == "chat.call" {
+            guard let event = ChatCallEvent(data: data) else { return false }
+            callEvents.send(event)
+            return true
+        }
         guard let event = ChatEvent(name: name, data: data) else { return false }
         events.send(event)
         return true

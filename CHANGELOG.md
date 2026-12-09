@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`LiveChatUser`), guest name and email, the screen that opened it, topic,
   language and colour, and `.ready` / `.close` / `.message` events. Links open
   in the system browser.
+- Push: in-app messages (`HibiraInApp.start`, `trigger`, `stop`,
+  `resetFrequency`, `actionHandler`, `style`): native modal, full screen and
+  top or bottom banners made in the Hibira portal, with per-device frequency,
+  translations, Dynamic Type, dark mode, VoiceOver and view, click and
+  dismiss reports.
+- Push: `PushNotifications.shared.setTags` and automatic session reports for
+  segments.
+- Push: `PushNotifications.shared.track(_:)` reports an event that can start a
+  journey.
+- Push: `HibiraLiveActivities.track(_:)` sends Live Activity push-to-start
+  and update tokens, so Hibira can start, update and end Live Activities.
 - The `HibiraWaitingRoom` library: `WaitingRoom` (an `ObservableObject`) queues
   the app for a Hibira waiting room, follows the line live with polling as a
   fallback, trades the ticket for a pass, and keeps the ticket in a
@@ -30,6 +41,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - `HibiraChat`: `conversations(previews: true)` and
   `ConversationListModel(client:previews: true)` return and keep live each
   conversation's `lastMessage` (needs the server's `include=last_message`).
+- The `HibiraCalls` library: voice and video calls in Chat API conversations with
+  WebRTC (`CallSession.start` / `join`, mute, camera, leave, remote video tracks).
+- `HibiraChat`: the call routes on `ChatClient` (`startCall`, `activeCall`, `joinCall`,
+  `declineCall`, `leaveCall`, `callTracks`, `closeCallTracks`, `renegotiate`, `callState`,
+  `callHeartbeat`), `chat.call` events in `callEvents` / `callEventStream()`, and
+  `IncomingCallModel` for the ringing screen.
 
 ## [1.3.0] - 2026-11-24
 

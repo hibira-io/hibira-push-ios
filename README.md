@@ -91,6 +91,91 @@ PushNotifications.shared.setEndpoint("https://push.example.com")
 
 The value set in code wins over Info.plist.
 
+### Tags and sessions (segments)
+
+Segments in the Hibira portal target devices by tags and activity. After
+`start`, the SDK reports a session each time the app comes to the foreground
+after 30 minutes or more away (last active, session count, language, app
+version). Set tags on the device with:
+
+```swift
+PushNotifications.shared.setTags(["plan": "pro", "trial": nil]) // nil deletes
+```
+
+### Journeys
+
+A journey in the portal set to "When an event happens" starts when the app
+reports that event:
+
+```swift
+PushNotifications.shared.track("purchase") // 1 to 64 letters, digits, _ . : -
+```
+
+### Live Activities
+
+Your server can start, update and end Live Activities through Hibira (iOS
+16.1+; starting by push needs iOS 17.2+). Track each `ActivityAttributes`
+type once at launch, after `start`:
+
+```swift
+import ActivityKit
+import HibiraPush
+
+PushNotifications.shared.start(instanceId: "YOUR_INSTANCE_ID")
+if #available(iOS 16.1, *) {
+    HibiraLiveActivities.track(MatchAttributes.self)
+}
+```
+
+The SDK sends Hibira the type's push-to-start token and each activity's
+update token, and forgets an activity when it ends. Activities your app
+starts itself need `pushType: .token`. Then, from your server:
+
+```bash
+curl -X POST https://api.hibira.io/publish_api/v1/instances/$INSTANCE_ID/live_activities \
+  -H "Authorization: Bearer $HIBIRA_PUSH_SECRET_KEY" -H "Content-Type: application/json" \
+  -d '{"event": "update", "activity_id": "<activity.id>", "content_state": {"score": "1-0"}}'
+```
+
+`start` takes `users` or `interests`, `attributes_type` (`MatchAttributes`),
+`attributes`, `content_state` and an `alert`; `end` can set a
+`dismissal_date`.
+
+#### 中文摘要
+在 App 啟動、呼叫 `start` 之後，對每個 `ActivityAttributes` 型別呼叫一次 `HibiraLiveActivities.track(型別.self)`，SDK 會把推播啟動 token（iOS 17.2 以上）和每個即時動態的更新 token 送給 Hibira，結束時自動移除。之後你的伺服器就能用 `/live_activities` API 對使用者或 interest 啟動即時動態，或用 `activity.id` 更新、結束它。
+
+### In-app messages
+
+Pop-ups and banners made in the portal (Push → In-app messages) or with the
+API, shown inside your app. They don't need the notification permission.
+
+```swift
+func application(_ application: UIApplication, didFinishLaunchingWithOptions ...) -> Bool {
+    PushNotifications.shared.start(instanceId: "YOUR_INSTANCE_ID")
+    HibiraInApp.start(instanceId: "YOUR_INSTANCE_ID")
+    return true
+}
+
+// Anywhere, for messages set to trigger("checkout"):
+HibiraInApp.trigger("checkout")
+```
+
+- Messages load at each session; those set to "When the app opens" show then.
+  One message per trigger, the highest priority that may show. How often
+  (once, every session, or N times with hours between) is kept on the device;
+  `HibiraInApp.resetFrequency()` forgets it.
+- Before the device is registered, only messages for every device show.
+- Buttons: web links and deep links open with `UIApplication.open`, tag
+  buttons set a tag. Set `HibiraInApp.actionHandler = { message, button in ... return true }`
+  to route a button yourself (return `true` to skip the default).
+- Look: native modal, full screen, or a top or bottom banner that leaves the
+  app usable; Dynamic Type, dark mode, Reduce Motion, VoiceOver (escape
+  gesture closes it). `HibiraInApp.style = InAppStyle(accentColor: .systemPink)`.
+- Views, clicks per button and dismissals show in the portal per message.
+
+#### 中文摘要
+`PushNotifications.shared.setTags` 設定裝置 tag；`track("purchase")` 回報事件，讓裝置進入設成「發生某個事件時」的旅程；SDK 會自動回報使用階段。`HibiraInApp.start` 後，App 內訊息會在開啟 App 或 `trigger("事件")` 時以原生彈窗、全螢幕或上下橫幅顯示，支援動態字級、深色模式與 VoiceOver，頻率記在裝置上。
+
 ## Chat
 
 `HibiraChat` talks to the Chat API's user routes and keeps conversations
@@ -257,6 +342,51 @@ for each conversation's last message (`include=last_message`);
 ### 中文摘要
 
 `HibiraChatUI` 是現成的 SwiftUI 聊天畫面：`ConversationListView`（對話列表，含最後一則訊息預覽、時間、未讀數）與 `ConversationView`（訊息泡泡、日期分隔、往上捲載入更早訊息、已讀、輸入中、表情回應、圖片與檔案、長按選單可回應／複製／編輯／刪除／翻譯／檢舉）。`.hibiraChatTheme(...)` 可設定淺色／深色、7 種語言字串、使用者名稱與頭像；不需要其他套件。
+
+## Calls
+
+`HibiraCalls` adds voice and video calls of up to 8 people to any Chat API
+conversation, on top of `HibiraChat` and Google's WebRTC
+([stasel/WebRTC](https://github.com/stasel/WebRTC)). Hibira keeps track of who
+is in the call and runs the media servers, so you need no media server of your
+own. Turn calls on for the app first (Chat API settings in the portal, or
+`PUT /apps/{app_id}/chat/calls/settings` with an API token).
+
+Add the `HibiraCalls` product to your target, and `NSMicrophoneUsageDescription`
+and `NSCameraUsageDescription` to your Info.plist.
+
+```swift
+import HibiraCalls
+import HibiraChat
+import WebRTC
+
+// Ring the other members and join (video publishes the front camera):
+let call = try await CallSession.start(client: chat, conversationId: "trip-1", video: true)
+
+// Someone else's call: IncomingCallModel.ringing is set until it is answered or ends.
+let incoming = IncomingCallModel(client: chat)
+incoming.start()
+// Answer:  let call = try await CallSession.join(client: chat, conversationId: c.conversationId, callId: c.id)
+// Decline: try await incoming.decline()
+
+// In the call (CallSession is an ObservableObject):
+call.remoteVideoTracks[userId]?.add(videoView)  // an RTCMTLVideoView; audio plays by itself
+call.localVideoTrack?.add(selfView)
+call.setMuted(true)
+call.setCamera(false)
+await call.leave()                                // the call ends when fewer than two are left
+```
+
+`ChatClient` also has the call routes on their own (`startCall`, `activeCall`,
+`joinCall`, `declineCall`, `leaveCall`, `callTracks`, `renegotiate`,
+`callState`, `callHeartbeat`) and `chat.call` events in `callEvents`, for use
+with another WebRTC library. Members get a push notification when a call rings
+while the app is closed. Each plan includes a number of call minutes a month,
+counted per participant.
+
+### 中文摘要
+
+`HibiraCalls` 讓 Chat API 的對話直接通話（語音或視訊，最多 8 人），以 `HibiraChat` 和 WebRTC 為基礎。`CallSession.start` 發起並加入、`CallSession.join` 接聽、`IncomingCallModel` 告訴你有誰打來；`remoteVideoTracks` 是其他人的畫面，聲音會自動播放。媒體伺服器由 Hibira 負責，App 需先在 Chat API 設定開啟通話。每個方案每月含一定的通話分鐘數（以每位參與者計）。
 
 ## Waiting room
 
