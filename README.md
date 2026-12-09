@@ -19,7 +19,7 @@ Swift Package Manager only. In Xcode choose File > Add Package Dependencies
 and enter `https://github.com/hibira-io/hibira-push-ios`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.3.0")
+.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.4.0")
 ```
 
 and add the `HibiraPush` product to your target.
@@ -192,6 +192,51 @@ registered under the same user ID (`setUserId`).
 ### 中文摘要
 
 `HibiraChat` 是 Hibira Chat API 的 iOS / macOS 用戶端，沒有其他相依套件：`ChatClient` 呼叫使用者路由（對話、訊息紀錄、傳送、編輯、刪除、表情回應、檢舉、已讀、輸入中、翻譯、使用者語言、附件上傳），`ChatSocket` 用 `URLSessionWebSocketTask` 連線並以使用者身分登入，收 `chat.*` 即時事件。`ConversationModel`（單一對話：訊息、往前翻頁、輸入中、已讀，重連後自動補齊）和 `ConversationListModel`（含未讀數的對話列表）是可直接給 SwiftUI 用的 `ObservableObject`。App 需要你的後端提供使用者 token（用 app secret 簽的 JWT）和使用者認證端點（`pusher.authenticateUser`）；建立對話、加成員仍由你的後端呼叫。
+
+## Calls
+
+`HibiraCalls` adds voice and video calls of up to 8 people to any Chat API
+conversation, on top of `HibiraChat` and Google's WebRTC
+([stasel/WebRTC](https://github.com/stasel/WebRTC)). Hibira keeps track of who
+is in the call and runs the media servers, so you need no media server of your
+own. Turn calls on for the app first (Chat API settings in the portal, or
+`PUT /apps/{app_id}/chat/calls/settings` with an API token).
+
+Add the `HibiraCalls` product to your target, and `NSMicrophoneUsageDescription`
+and `NSCameraUsageDescription` to your Info.plist.
+
+```swift
+import HibiraCalls
+import HibiraChat
+import WebRTC
+
+// Ring the other members and join (video publishes the front camera):
+let call = try await CallSession.start(client: chat, conversationId: "trip-1", video: true)
+
+// Someone else's call: IncomingCallModel.ringing is set until it is answered or ends.
+let incoming = IncomingCallModel(client: chat)
+incoming.start()
+// Answer:  let call = try await CallSession.join(client: chat, conversationId: c.conversationId, callId: c.id)
+// Decline: try await incoming.decline()
+
+// In the call (CallSession is an ObservableObject):
+call.remoteVideoTracks[userId]?.add(videoView)  // an RTCMTLVideoView; audio plays by itself
+call.localVideoTrack?.add(selfView)
+call.setMuted(true)
+call.setCamera(false)
+await call.leave()                                // the call ends when fewer than two are left
+```
+
+`ChatClient` also has the call routes on their own (`startCall`, `activeCall`,
+`joinCall`, `declineCall`, `leaveCall`, `callTracks`, `renegotiate`,
+`callState`, `callHeartbeat`) and `chat.call` events in `callEvents`, for use
+with another WebRTC library. Members get a push notification when a call rings
+while the app is closed. Each plan includes a number of call minutes a month,
+counted per participant.
+
+### 中文摘要
+
+`HibiraCalls` 讓 Chat API 的對話直接通話（語音或視訊，最多 8 人），以 `HibiraChat` 和 WebRTC 為基礎。`CallSession.start` 發起並加入、`CallSession.join` 接聽、`IncomingCallModel` 告訴你有誰打來；`remoteVideoTracks` 是其他人的畫面，聲音會自動播放。媒體伺服器由 Hibira 負責，App 需先在 Chat API 設定開啟通話。每個方案每月含一定的通話分鐘數（以每位參與者計）。
 
 ## Moving from the Beams Swift SDK
 

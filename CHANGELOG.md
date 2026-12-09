@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-09
+
+### Added
+- The `HibiraCalls` library: voice and video calls in Chat API conversations with
+  WebRTC (`CallSession.start` / `join`, mute, camera, leave, remote video tracks).
+- `HibiraChat`: the call routes on `ChatClient` (`startCall`, `activeCall`, `joinCall`,
+  `declineCall`, `leaveCall`, `callTracks`, `closeCallTracks`, `renegotiate`, `callState`,
+  `callHeartbeat`), `chat.call` events in `callEvents` / `callEventStream()`, and
+  `IncomingCallModel` for the ringing screen.
+
 ## [1.3.0] - 2026-11-24
 
 ### Changed
