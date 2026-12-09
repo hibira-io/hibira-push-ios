@@ -14,13 +14,16 @@ public final class ConversationListModel: ObservableObject {
     @Published public private(set) var error: Error?
 
     public let pageSize: Int
+    /// Asks for and keeps each conversation's `lastMessage`.
+    public let previews: Bool
     private let client: ChatClient
     private var listeners: [Task<Void, Never>] = []
     private var next = ""
 
-    public init(client: ChatClient, pageSize: Int = 30) {
+    public init(client: ChatClient, pageSize: Int = 30, previews: Bool = false) {
         self.client = client
         self.pageSize = pageSize
+        self.previews = previews
     }
 
     /// Unread messages across the loaded conversations.
@@ -54,7 +57,7 @@ public final class ConversationListModel: ObservableObject {
     /// Loads the first page again.
     public func refresh() async {
         do {
-            let page = try await client.conversations(limit: pageSize)
+            let page = try await client.conversations(limit: pageSize, previews: previews)
             conversations = page.conversations
             next = page.next
             hasMore = !next.isEmpty
@@ -71,7 +74,7 @@ public final class ConversationListModel: ObservableObject {
         loadingMore = true
         defer { loadingMore = false }
         do {
-            let page = try await client.conversations(limit: pageSize, before: next)
+            let page = try await client.conversations(limit: pageSize, before: next, previews: previews)
             let have = Set(conversations.map(\.id))
             conversations += page.conversations.filter { !have.contains($0.id) }
             next = page.next
@@ -92,6 +95,7 @@ public final class ConversationListModel: ObservableObject {
             }
             c.lastSeq = max(c.lastSeq, m.seq)
             c.updatedAt = m.createdAt ?? c.updatedAt
+            if previews, m.seq >= (c.lastMessage?.seq ?? 0) { c.lastMessage = m }
             if m.sender == me {
                 c.unread = 0
             } else if !m.isSystem {
@@ -105,6 +109,7 @@ public final class ConversationListModel: ObservableObject {
         case .conversation(var c):
             if let i = conversations.firstIndex(where: { $0.id == c.id }) {
                 c.unread = conversations[i].unread
+                c.lastMessage = conversations[i].lastMessage
                 conversations[i] = c
             } else {
                 c.unread = c.unread ?? 0
@@ -112,7 +117,11 @@ public final class ConversationListModel: ObservableObject {
             }
         case .left(let id), .deleted(let id):
             conversations.removeAll { $0.id == id }
-        case .messageUpdated, .typing:
+        case .messageUpdated(let id, let m):
+            guard previews, let i = conversations.firstIndex(where: { $0.id == id }),
+                  conversations[i].lastMessage?.seq == m.seq else { return }
+            conversations[i].lastMessage = m
+        case .typing:
             break
         }
     }

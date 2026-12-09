@@ -236,6 +236,26 @@ final class ConversationModelTests: XCTestCase {
         list.apply(.deleted(conversationId: "a"))
         XCTAssertEqual(list.conversations.map(\.id), ["b"])
     }
+
+    func testListPreviewsStayLive() async throws {
+        StubProtocol.handler = { _ in
+            (200, #"{"conversations":[{"id":"b","last_seq":9,"unread":1,"last_message":\#(msg(9))}],"next":""}"#)
+        }
+        let client = ChatClient(appId: "a", host: "https://chat.test", session: stubSession()) { jwt("ann") }
+        let list = ConversationListModel(client: client, previews: true)
+        await list.refresh()
+        XCTAssertTrue(StubProtocol.requests.last?.path.contains("include=last_message") ?? false)
+        XCTAssertEqual(list.conversations.first?.lastMessage?.text, "m9")
+        let m = try JSONDecoder().decode(ChatMessage.self, from: Data(msg(10, text: "new").utf8))
+        list.apply(.message(conversationId: "b", message: m))
+        XCTAssertEqual(list.conversations.first?.lastMessage?.seq, 10)
+        let fixed = try JSONDecoder().decode(ChatMessage.self, from: Data(msg(10, text: "fixed").utf8))
+        list.apply(.messageUpdated(conversationId: "b", message: fixed))
+        XCTAssertEqual(list.conversations.first?.lastMessage?.text, "fixed")
+        list.apply(.conversation(ChatConversation(id: "b", name: "Renamed", lastSeq: 10)))
+        XCTAssertEqual(list.conversations.first?.name, "Renamed")
+        XCTAssertEqual(list.conversations.first?.lastMessage?.seq, 10)
+    }
 }
 
 final class ChatSocketTests: XCTestCase {
