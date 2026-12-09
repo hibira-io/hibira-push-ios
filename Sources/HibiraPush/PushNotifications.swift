@@ -65,6 +65,20 @@ import Foundation
         startHasBeenCalledThisSession = true
         deviceStateStore.persistStartJobHasBeenEnqueued(flag: true)
         self.serverSyncHandler.sendMessage(serverSyncJob: .applicationStartJob(metadata: .current))
+        // Session reports for segments (last active, language, app version).
+        Engage.install(instanceId)
+    }
+
+    /**
+     Set tags on this device for segments in the Hibira portal. A `nil` value deletes the key.
+
+     The device must be registered (after `start` and `registerDeviceToken`).
+
+     - Parameter tags: Keys of up to 64 letters, digits, `_`, `.` or `-`; values up to 256 characters.
+     - Parameter completion: Called on the main queue with nil once the server has the tags.
+     */
+    public func setTags(_ tags: [String: String?], completion: @escaping (Error?) -> Void = { _ in }) {
+        Engage.setTags(instanceId, tags, completion: completion)
     }
 
     /**

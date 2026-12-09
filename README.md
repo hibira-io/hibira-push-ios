@@ -88,6 +88,49 @@ PushNotifications.shared.setEndpoint("https://push.example.com")
 
 The value set in code wins over Info.plist.
 
+### Tags and sessions (segments)
+
+Segments in the Hibira portal target devices by tags and activity. After
+`start`, the SDK reports a session each time the app comes to the foreground
+after 30 minutes or more away (last active, session count, language, app
+version). Set tags on the device with:
+
+```swift
+PushNotifications.shared.setTags(["plan": "pro", "trial": nil]) // nil deletes
+```
+
+### In-app messages
+
+Pop-ups and banners made in the portal (Push → In-app messages) or with the
+API, shown inside your app. They don't need the notification permission.
+
+```swift
+func application(_ application: UIApplication, didFinishLaunchingWithOptions ...) -> Bool {
+    PushNotifications.shared.start(instanceId: "YOUR_INSTANCE_ID")
+    HibiraInApp.start(instanceId: "YOUR_INSTANCE_ID")
+    return true
+}
+
+// Anywhere, for messages set to trigger("checkout"):
+HibiraInApp.trigger("checkout")
+```
+
+- Messages load at each session; those set to "When the app opens" show then.
+  One message per trigger, the highest priority that may show. How often
+  (once, every session, or N times with hours between) is kept on the device;
+  `HibiraInApp.resetFrequency()` forgets it.
+- Before the device is registered, only messages for every device show.
+- Buttons: web links and deep links open with `UIApplication.open`, tag
+  buttons set a tag. Set `HibiraInApp.actionHandler = { message, button in ... return true }`
+  to route a button yourself (return `true` to skip the default).
+- Look: native modal, full screen, or a top or bottom banner that leaves the
+  app usable; Dynamic Type, dark mode, Reduce Motion, VoiceOver (escape
+  gesture closes it). `HibiraInApp.style = InAppStyle(accentColor: .systemPink)`.
+- Views, clicks per button and dismissals show in the portal per message.
+
+#### 中文摘要
+`PushNotifications.shared.setTags` 設定裝置 tag；SDK 會自動回報使用階段。`HibiraInApp.start` 後，App 內訊息會在開啟 App 或 `trigger("事件")` 時以原生彈窗、全螢幕或上下橫幅顯示，支援動態字級、深色模式與 VoiceOver，頻率記在裝置上。
+
 ## Chat
 
 `HibiraChat` talks to the Chat API's user routes and keeps conversations

@@ -138,6 +138,22 @@ import Foundation
         }
     }
     /**
+     Set tags on this device for segments in the Hibira portal. A `nil` value deletes the key.
+
+     For example: `PushNotifications.shared.setTags(["plan": "pro", "trial": nil])`
+
+     - Parameter tags: Keys of up to 64 letters, digits, `_`, `.` or `-`; values up to 256 characters.
+     - Parameter completion: Called on the main queue with nil once the server has the tags.
+     */
+    public static func setTags(_ tags: [String: String?], completion: @escaping (Error?) -> Void = { _ in }) {
+        guard let instance = instance else {
+            completion(PushNotificationsError.error("[PushNotifications] - `start` must be called before `setTags`"))
+            return
+        }
+        instance.setTags(tags, completion: completion)
+    }
+
+    /**
      Disable the push service.
      
      This will remove everything associated with push notifications from the device and the server.

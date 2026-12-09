@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.4.0] - Unreleased
 
 ### Added
+- Push: in-app messages (`HibiraInApp.start`, `trigger`, `stop`,
+  `resetFrequency`, `actionHandler`, `style`): native modal, full screen and
+  top or bottom banners made in the Hibira portal, with per-device frequency,
+  translations, Dynamic Type, dark mode, VoiceOver and view, click and
+  dismiss reports.
+- Push: `PushNotifications.shared.setTags` and automatic session reports for
+  segments.
 - The `HibiraChatUI` library: a SwiftUI chat UI kit. `ConversationListView`
   (previews, times, unread badges) and `ConversationView` (grouped bubbles,
   day separators, history paging, Seen, typing, reactions, images and files,
