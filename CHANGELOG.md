@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.4.0] - Unreleased
 
 ### Added
+- The `HibiraLiveChat` library: `LiveChatView` (SwiftUI) and
+  `LiveChatViewController` / `HibiraLiveChat.present` (UIKit) show a Hibira
+  Live Chat workspace's chat full screen in the app, with verified users
+  (`LiveChatUser`), guest name and email, the screen that opened it, topic,
+  language and colour, and `.ready` / `.close` / `.message` events. Links open
+  in the system browser.
 - Push: in-app messages (`HibiraInApp.start`, `trigger`, `stop`,
   `resetFrequency`, `actionHandler`, `style`): native modal, full screen and
   top or bottom banners made in the Hibira portal, with per-device frequency,
