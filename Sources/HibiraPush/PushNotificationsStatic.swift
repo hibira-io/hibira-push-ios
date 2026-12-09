@@ -15,6 +15,8 @@ import Foundation
     }
 
     private static var instance: PushNotifications?
+    /// The started instance's ID, for Live Activities.
+    static var currentInstanceId: String? { return instance?.instanceId }
     static var tokenProvider = [String: TokenProvider]()
 
     /**

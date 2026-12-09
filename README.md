@@ -109,6 +109,39 @@ reports that event:
 PushNotifications.shared.track("purchase") // 1 to 64 letters, digits, _ . : -
 ```
 
+### Live Activities
+
+Your server can start, update and end Live Activities through Hibira (iOS
+16.1+; starting by push needs iOS 17.2+). Track each `ActivityAttributes`
+type once at launch, after `start`:
+
+```swift
+import ActivityKit
+import HibiraPush
+
+PushNotifications.shared.start(instanceId: "YOUR_INSTANCE_ID")
+if #available(iOS 16.1, *) {
+    HibiraLiveActivities.track(MatchAttributes.self)
+}
+```
+
+The SDK sends Hibira the type's push-to-start token and each activity's
+update token, and forgets an activity when it ends. Activities your app
+starts itself need `pushType: .token`. Then, from your server:
+
+```bash
+curl -X POST https://api.hibira.io/publish_api/v1/instances/$INSTANCE_ID/live_activities \
+  -H "Authorization: Bearer $HIBIRA_PUSH_SECRET_KEY" -H "Content-Type: application/json" \
+  -d '{"event": "update", "activity_id": "<activity.id>", "content_state": {"score": "1-0"}}'
+```
+
+`start` takes `users` or `interests`, `attributes_type` (`MatchAttributes`),
+`attributes`, `content_state` and an `alert`; `end` can set a
+`dismissal_date`.
+
+#### 中文摘要
+在 App 啟動、呼叫 `start` 之後，對每個 `ActivityAttributes` 型別呼叫一次 `HibiraLiveActivities.track(型別.self)`，SDK 會把推播啟動 token（iOS 17.2 以上）和每個即時動態的更新 token 送給 Hibira，結束時自動移除。之後你的伺服器就能用 `/live_activities` API 對使用者或 interest 啟動即時動態，或用 `activity.id` 更新、結束它。
+
 ### In-app messages
 
 Pop-ups and banners made in the portal (Push → In-app messages) or with the
