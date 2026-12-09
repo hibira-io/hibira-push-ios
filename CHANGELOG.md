@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.4.0] - Unreleased
 
 ### Added
+- The `HibiraWaitingRoom` library: `WaitingRoom` (an `ObservableObject`) queues
+  the app for a Hibira waiting room, follows the line live with polling as a
+  fallback, trades the ticket for a pass, and keeps the ticket in a
+  `TicketStore` (`UserDefaultsTicketStore`). `authorize(_:)` and
+  `passCookie(room:pass:)` send the pass as the `hibira_wr_<room>` cookie that
+  existing gates read. Access codes and signed invites (`code:`) skip the line
+  or open invite-only rooms.
 - The `HibiraChatUI` library: a SwiftUI chat UI kit. `ConversationListView`
   (previews, times, unread badges) and `ConversationView` (grouped bubbles,
   day separators, history paging, Seen, typing, reactions, images and files,
