@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - `HibiraChat`: `conversations(previews: true)` and
   `ConversationListModel(client:previews: true)` return and keep live each
   conversation's `lastMessage` (needs the server's `include=last_message`).
+- The `HibiraCalls` library: voice and video calls in Chat API conversations with
+  WebRTC (`CallSession.start` / `join`, mute, camera, leave, remote video tracks).
+- `HibiraChat`: the call routes on `ChatClient` (`startCall`, `activeCall`, `joinCall`,
+  `declineCall`, `leaveCall`, `callTracks`, `closeCallTracks`, `renegotiate`, `callState`,
+  `callHeartbeat`), `chat.call` events in `callEvents` / `callEventStream()`, and
+  `IncomingCallModel` for the ringing screen.
 
 ## [1.3.0] - 2026-11-24
 
