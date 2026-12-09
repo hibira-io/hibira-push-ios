@@ -9,7 +9,9 @@ let package = Package(name: "HibiraPush",
                         .library(name: "HibiraPush",
                                  targets: ["HibiraPush"]),
                         .library(name: "HibiraChat",
-                                 targets: ["HibiraChat"])
+                                 targets: ["HibiraChat"]),
+                        .library(name: "HibiraWaitingRoom",
+                                 targets: ["HibiraWaitingRoom"])
                       ],
                       dependencies: [
                         .package(url: "https://github.com/Quick/Nimble",
@@ -20,8 +22,11 @@ let package = Package(name: "HibiraPush",
                       targets: [
                         .target(name: "HibiraPush"),
                         .target(name: "HibiraChat"),
+                        .target(name: "HibiraWaitingRoom"),
                         .testTarget(name: "HibiraChatTests",
                                     dependencies: ["HibiraChat"]),
+                        .testTarget(name: "HibiraWaitingRoomTests",
+                                    dependencies: ["HibiraWaitingRoom"]),
                         .testTarget(name: "HibiraPushTests",
                                     dependencies: ["HibiraPush",
                                                    "Nimble",

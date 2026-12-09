@@ -1,8 +1,9 @@
 # Hibira Push and Chat for iOS and macOS
 
-This package has two libraries: `HibiraPush` for push notifications, and
+This package has three libraries: `HibiraPush` for push notifications,
 `HibiraChat` for the [Hibira Chat API](https://hibira.io/chat-api)
-(see [Chat](#chat)).
+(see [Chat](#chat)), and `HibiraWaitingRoom` for queueing inside the app for a
+[Hibira waiting room](https://hibira.io/waiting-room) (see [Waiting room](#waiting-room)).
 
 Swift client for [Hibira Push](https://hibira.io), the push notification
 service of Hibira. Hibira Push speaks a Beams-compatible device API, and this
@@ -19,7 +20,7 @@ Swift Package Manager only. In Xcode choose File > Add Package Dependencies
 and enter `https://github.com/hibira-io/hibira-push-ios`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.3.0")
+.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.4.0")
 ```
 
 and add the `HibiraPush` product to your target.
@@ -192,6 +193,69 @@ registered under the same user ID (`setUserId`).
 ### 中文摘要
 
 `HibiraChat` 是 Hibira Chat API 的 iOS / macOS 用戶端，沒有其他相依套件：`ChatClient` 呼叫使用者路由（對話、訊息紀錄、傳送、編輯、刪除、表情回應、檢舉、已讀、輸入中、翻譯、使用者語言、附件上傳），`ChatSocket` 用 `URLSessionWebSocketTask` 連線並以使用者身分登入，收 `chat.*` 即時事件。`ConversationModel`（單一對話：訊息、往前翻頁、輸入中、已讀，重連後自動補齊）和 `ConversationListModel`（含未讀數的對話列表）是可直接給 SwiftUI 用的 `ObservableObject`。App 需要你的後端提供使用者 token（用 app secret 簽的 JWT）和使用者認證端點（`pusher.authenticateUser`）；建立對話、加成員仍由你的後端呼叫。
+
+## Waiting room
+
+`HibiraWaitingRoom` queues the app for a [Hibira waiting room](https://hibira.io/guides/waiting-room)
+before it calls an API the room protects, the same line web visitors join. It
+has no other dependency. It follows the line live over the room's channel
+(polling when the socket is down), trades the ticket for a pass on the app's
+turn, and keeps the ticket so a restart doesn't lose the place.
+
+Add the `HibiraWaitingRoom` product to your target, then:
+
+```swift
+import HibiraWaitingRoom
+import SwiftUI
+
+struct DropView: View {
+    @StateObject private var line = WaitingRoom(key: "YOUR_APP_KEY", room: "spring-drop",
+                                                store: UserDefaultsTicketStore())
+
+    var body: some View {
+        Group {
+            switch line.state {
+            case .joining: ProgressView()
+            case let .waiting(position, _, eta, _):
+                Text("You're number \(position)" + (eta.map { ", about \(Int($0.rounded(.up))) min" } ?? ""))
+            case .draw: Text("Your place is drawn when the line opens.")
+            case .turn: CheckoutView(line: line)
+            case .closed: Text("This line has closed.")
+            case let .failed(code, message, _): Text(message.isEmpty ? code : message)
+            }
+        }
+        .onAppear { line.start() }
+        .onDisappear { line.leave() }
+    }
+}
+```
+
+On the app's turn, send the pass with each call to the protected API:
+
+```swift
+var request = URLRequest(url: URL(string: "https://shop.example.com/api/checkout")!)
+line.authorize(&request) // Cookie: hibira_wr_spring-drop=<pass>
+```
+
+The pass goes in the cookie `hibira_wr_<room>`, so the gates you already run
+for the website (the Cloudflare, Fastly and Akamai templates, the Node, PHP,
+Python and Go helpers) accept app calls with no change.
+`WaitingRoom.passCookie(room:pass:)` gives the header value if you build
+requests yourself.
+
+**Access codes and invites.** Pass `code:` (an access code from the room's
+settings, or a signed invite your server made) to skip the line or to get into
+an invite-only room. A skip code ends in `.turn(..., priority: true)` right
+away. In an invite-only room a missing or wrong code ends in
+`.failed(code: "code_required" | "bad_code" | "code_expired" | "code_used_up", ...)`;
+in an open room a wrong code still queues the app and sets `codeError`.
+
+**One place per customer.** For rooms with that setting, pass `user:` (the
+user token your server signs).
+
+### 中文摘要
+
+`HibiraWaitingRoom` 讓 iOS / macOS App 在呼叫受等候室保護的 API 前先排隊，和網站訪客排同一條隊，沒有其他相依套件。`WaitingRoom` 是可直接給 SwiftUI 用的 `ObservableObject`：透過房間頻道即時更新順位（斷線時改為輪詢），輪到時用票券換通行證，票券存在 `UserDefaultsTicketStore`，App 重開不會掉位置。輪到後用 `authorize(&request)` 把通行證放進 `hibira_wr_<room>` cookie，網站現有的 Cloudflare、Fastly、Akamai 範本與各語言伺服器端驗證不用改。`code:` 可帶存取碼或伺服器簽的邀請：插隊碼直接輪到（`priority: true`），僅限邀請的房間沒有或碼錯會回 `.failed`，開放的房間碼錯仍會排隊並設定 `codeError`。
 
 ## Moving from the Beams Swift SDK
 

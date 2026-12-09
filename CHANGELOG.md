@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-09
+
+### Added
+- The `HibiraWaitingRoom` library: `WaitingRoom` (an `ObservableObject`) queues
+  the app for a Hibira waiting room, follows the line live with polling as a
+  fallback, trades the ticket for a pass, and keeps the ticket in a
+  `TicketStore` (`UserDefaultsTicketStore`). `authorize(_:)` and
+  `passCookie(room:pass:)` send the pass as the `hibira_wr_<room>` cookie that
+  existing gates read. Access codes and signed invites (`code:`) skip the line
+  or open invite-only rooms.
+
 ## [1.3.0] - 2026-11-24
 
 ### Changed
