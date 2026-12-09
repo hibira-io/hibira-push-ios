@@ -205,10 +205,12 @@ public final class ChatClient: @unchecked Sendable {
     }
     private struct UploadAnswer: Decodable { var attachment: ChatAttachment; var upload: Upload }
 
-    /// The user's conversations, latest activity first, each with its unread count.
-    public func conversations(limit: Int? = nil, before: String? = nil) async throws -> ChatConversationPage {
+    /// The user's conversations, latest activity first, each with its unread
+    /// count; with `previews`, each also has `lastMessage`.
+    public func conversations(limit: Int? = nil, before: String? = nil, previews: Bool = false) async throws -> ChatConversationPage {
         let d = try decode(ConversationList.self, try await call("GET", "/conversations",
-                                                                 query: ["limit": limit.map { String($0) }, "before": before]))
+                                                                 query: ["limit": limit.map { String($0) }, "before": before,
+                                                                         "include": previews ? "last_message" : nil]))
         return ChatConversationPage(conversations: d.conversations ?? [], next: d.next ?? "")
     }
 

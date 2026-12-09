@@ -5,9 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - 2026-12-09
+## [1.4.0] - Unreleased
 
 ### Added
+- The `HibiraChatUI` library: a SwiftUI chat UI kit. `ConversationListView`
+  (previews, times, unread badges) and `ConversationView` (grouped bubbles,
+  day separators, history paging, Seen, typing, reactions, images and files,
+  edit/delete/translate/report from a long press), plus `ChatComposer`,
+  `ChatTypingIndicator`, `ChatAvatar`, `ChatFormat` and `.hibiraChatTheme`
+  (light/dark colours, strings in 7 languages).
+- `HibiraChat`: `conversations(previews: true)` and
+  `ConversationListModel(client:previews: true)` return and keep live each
+  conversation's `lastMessage` (needs the server's `include=last_message`).
 - The `HibiraCalls` library: voice and video calls in Chat API conversations with
   WebRTC (`CallSession.start` / `join`, mute, camera, leave, remote video tracks).
 - `HibiraChat`: the call routes on `ChatClient` (`startCall`, `activeCall`, `joinCall`,
