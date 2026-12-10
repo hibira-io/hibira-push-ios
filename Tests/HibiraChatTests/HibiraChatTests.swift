@@ -99,6 +99,40 @@ final class ChatClientTests: XCTestCase {
         XCTAssertEqual(client.userId, "ann")
     }
 
+    func testRepliesPinsAndForwards() async throws {
+        StubProtocol.handler = { r in
+            if r.path.hasSuffix("/pins") { return (200, #"{"messages":[{"id":"m2","seq":2,"text":"hey","pinned_at":"t2"}]}"#) }
+            if r.path.hasSuffix("/pin") { return (200, #"{"message":{"id":"m2","seq":2,"text":"hey","pinned_at":"t2","pinned_by":"ann"}}"#) }
+            if r.path.hasPrefix("/apps/a/chat/me/conversations/d/") {
+                return (201, #"{"message":{"id":"f1","seq":1,"text":"hey","forwarded":{"sender":"bob","name":"Bob"}}}"#)
+            }
+            return (201, #"{"message":{"id":"m5","seq":5,"sender":"ann","text":"see https://x.io","mentions":["bob"],"reply_to":{"seq":2,"sender":"bob","name":"Bob","text":"hey","deleted":false},"links":[{"url":"https://x.io","title":"X","site":"x.io"}]}}"#)
+        }
+        let client = ChatClient(appId: "a", host: "https://chat.test", session: stubSession()) { jwt("ann") }
+        let sent = try await client.send("c", text: "see https://x.io", replyTo: 2, mentions: ["bob"], linkPreview: false).message
+        XCTAssertEqual(sent.replyTo?.seq, 2)
+        XCTAssertEqual(sent.replyTo?.name, "Bob")
+        XCTAssertEqual(sent.mentions, ["bob"])
+        XCTAssertEqual(sent.links.first?.title, "X")
+        let body = try JSONDecoder().decode([String: JSONValue].self, from: StubProtocol.requests[0].body)
+        XCTAssertEqual(body["reply_to"], 2)
+        XCTAssertEqual(body["mentions"], ["bob"])
+        XCTAssertEqual(body["link_preview"], false)
+
+        let pinned = try await client.pin("c", seq: 2)
+        XCTAssertTrue(pinned.isPinned)
+        XCTAssertEqual(StubProtocol.requests[1].method, "POST")
+        XCTAssertEqual(StubProtocol.requests[1].path, "/apps/a/chat/me/conversations/c/messages/2/pin")
+        let pins = try await client.pins("c")
+        XCTAssertEqual(pins.map(\.seq), [2])
+
+        let fwd = try await client.forward("d", from: "c", seq: 2).message
+        XCTAssertEqual(fwd.forwarded?.name, "Bob")
+        let fb = try JSONDecoder().decode([String: JSONValue].self, from: StubProtocol.requests[3].body)
+        XCTAssertEqual(fb["forward"]?["conversation"], "c")
+        XCTAssertEqual(fb["forward"]?["seq"], 2)
+    }
+
     func testFetchesANewTokenAfterA401() async throws {
         var calls = 0
         StubProtocol.handler = { _ in

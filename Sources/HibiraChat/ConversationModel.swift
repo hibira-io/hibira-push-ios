@@ -154,9 +154,11 @@ public final class ConversationModel: ObservableObject {
     /// Sends a message and adds the stored copy.
     @discardableResult
     public func send(_ text: String, metadata: [String: JSONValue]? = nil,
-                     attachments: [ChatAttachment] = []) async throws -> ChatMessage {
+                     attachments: [ChatAttachment] = [], replyTo: Int? = nil,
+                     mentions: [String]? = nil) async throws -> ChatMessage {
         await stopTyping()
-        let sent = try await client.send(conversationId, text: text, metadata: metadata, attachments: attachments).message
+        let sent = try await client.send(conversationId, text: text, metadata: metadata, attachments: attachments,
+                                         replyTo: replyTo, mentions: mentions).message
         merge([sent])
         return sent
     }
@@ -171,6 +173,14 @@ public final class ConversationModel: ObservableObject {
     @discardableResult
     public func delete(_ seq: Int) async throws -> ChatMessage {
         let m = try await client.delete(conversationId, seq: seq)
+        merge([m])
+        return m
+    }
+
+    /// Pins (`on`) or unpins a message for everyone.
+    @discardableResult
+    public func pin(_ seq: Int, on: Bool = true) async throws -> ChatMessage {
+        let m = on ? try await client.pin(conversationId, seq: seq) : try await client.unpin(conversationId, seq: seq)
         merge([m])
         return m
     }

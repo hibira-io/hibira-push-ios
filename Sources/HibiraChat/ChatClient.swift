@@ -238,7 +238,8 @@ public final class ChatClient: @unchecked Sendable {
     @discardableResult
     public func send(_ id: String, text: String, metadata: [String: JSONValue]? = nil,
                      attachments: [ChatAttachment] = [], name: String? = nil,
-                     visibleTo: [String]? = nil) async throws -> ChatSendResult {
+                     visibleTo: [String]? = nil, replyTo: Int? = nil, mentions: [String]? = nil,
+                     linkPreview: Bool = true) async throws -> ChatSendResult {
         var body: [String: JSONValue] = ["text": .string(text)]
         if let metadata = metadata { body["metadata"] = .object(metadata) }
         if !attachments.isEmpty {
@@ -248,8 +249,35 @@ public final class ChatClient: @unchecked Sendable {
         }
         if let name = name { body["name"] = .string(name) }
         if let visibleTo = visibleTo { body["visible_to"] = .array(visibleTo.map(JSONValue.string)) }
+        if let replyTo = replyTo { body["reply_to"] = .number(Double(replyTo)) }
+        if let mentions = mentions, !mentions.isEmpty { body["mentions"] = .array(mentions.map(JSONValue.string)) }
+        if !linkPreview { body["link_preview"] = .bool(false) }
         let d = try decode(Sent.self, try await call("POST", conv(id) + "/messages", body: body))
         return ChatSendResult(message: d.message, pushedUsers: d.push?.users, pushError: d.push?.error)
+    }
+
+    /// Sends into `id` a copy (text and files) of message `seq` of conversation `from`, which the user is in.
+    @discardableResult
+    public func forward(_ id: String, from: String, seq: Int) async throws -> ChatSendResult {
+        let body: [String: JSONValue] = ["forward": .object(["conversation": .string(from), "seq": .number(Double(seq))])]
+        let d = try decode(Sent.self, try await call("POST", conv(id) + "/messages", body: body))
+        return ChatSendResult(message: d.message, pushedUsers: d.push?.users, pushError: d.push?.error)
+    }
+
+    /// Pins a message for everyone (at most 50 per conversation).
+    @discardableResult
+    public func pin(_ id: String, seq: Int) async throws -> ChatMessage {
+        try decode(MessageBox.self, try await call("POST", conv(id) + "/messages/\(seq)/pin", body: [:])).message
+    }
+
+    @discardableResult
+    public func unpin(_ id: String, seq: Int) async throws -> ChatMessage {
+        try decode(MessageBox.self, try await call("DELETE", conv(id) + "/messages/\(seq)/pin")).message
+    }
+
+    /// The conversation's pinned messages, newest pin first.
+    public func pins(_ id: String) async throws -> [ChatMessage] {
+        try decode(MessageList.self, try await call("GET", conv(id) + "/pins")).messages ?? []
     }
 
     /// Edits the user's own message; `metadata` nil keeps it.

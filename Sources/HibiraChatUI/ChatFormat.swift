@@ -132,4 +132,18 @@ public enum ChatFormat {
         }
         return out
     }
+
+    /// The pinned bar's list after `loaded` changed: pins and unpins seen in
+    /// loaded messages win; pins of messages not loaded stay. Newest pin first.
+    public static func mergePins(_ pinned: [ChatMessage], _ loaded: [ChatMessage]) -> [ChatMessage] {
+        let bySeq = Dictionary(loaded.map { ($0.seq, $0) }, uniquingKeysWith: { _, b in b })
+        var out: [ChatMessage] = pinned.compactMap { p in
+            guard let m = bySeq[p.seq] else { return p }
+            return m.isPinned && !m.isDeleted ? m : nil
+        }
+        for m in loaded where m.isPinned && !m.isDeleted && !out.contains(where: { $0.seq == m.seq }) {
+            out.append(m)
+        }
+        return out.sorted { ($0.pinnedAt ?? "") > ($1.pinnedAt ?? "") }
+    }
 }
