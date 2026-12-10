@@ -68,7 +68,7 @@ public final class UserDefaultsTicketStore: TicketStore {
 /// server signs, for one-place-per-customer rooms.
 @MainActor
 public final class WaitingRoom: ObservableObject {
-    public static let version = "1.4.0"
+    public static let version = "1.5.0"
     public static let defaultHost = "https://ws.hibira.io"
     public static let defaultEdgeHost = "https://ws-edge.hibira.io"
 

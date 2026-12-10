@@ -23,7 +23,7 @@ Swift Package Manager only. In Xcode choose File > Add Package Dependencies
 and enter `https://github.com/hibira-io/hibira-push-ios`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.4.0")
+.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.5.0")
 ```
 
 and add the `HibiraPush` product to your target.
@@ -319,7 +319,7 @@ Using an AI coding assistant? Add the [Hibira MCP server](https://hibira.io/mcp-
 and ask: *"Add a chat tab with Hibira's SwiftUI chat UI kit, with a
 user-token endpoint on my server."*
 
-Add the `HibiraChatUI` product of this package (`from: "1.4.0"`), then:
+Add the `HibiraChatUI` product of this package (`from: "1.5.0"`), then:
 
 ```swift
 import HibiraChat
