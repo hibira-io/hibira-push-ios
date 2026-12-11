@@ -89,4 +89,15 @@ final class ChatFormatTests: XCTestCase {
         for u in "ann".utf16 { n = n &* 31 &+ Int32(u) }
         XCTAssertEqual(ChatFormat.colorIndex("ann", count: 8), Int(abs(n)) % 8)
     }
+
+    func testMergePinsFollowsLoadedMessages() {
+        var a = msg(1, "ann", "a"); a.pinnedAt = "2026-12-09T01:00:00Z"
+        var b = msg(2, "bob", "b"); b.pinnedAt = "2026-12-09T02:00:00Z"
+        let old = msg(9, "ann", "not loaded")
+        var oldPinned = old; oldPinned.pinnedAt = "2026-12-08T00:00:00Z"
+        // b newly pinned, a unpinned, 9 not loaded keeps its pin.
+        var aUnpinned = a; aUnpinned.pinnedAt = nil
+        let merged = ChatFormat.mergePins([a, oldPinned], [aUnpinned, b])
+        XCTAssertEqual(merged.map(\.seq), [2, 9])
+    }
 }

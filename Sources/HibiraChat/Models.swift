@@ -120,6 +120,17 @@ public struct ChatMessage: Codable, Hashable, Identifiable, Sendable {
     public var language: String?
     /// `text` translated, by BCP 47 language tag.
     public var translations: [String: String]
+    /// The message this one quotes, as that message is now.
+    public var replyTo: ChatQuote?
+    /// Members the message mentions.
+    public var mentions: [String]
+    /// Set while the message is pinned.
+    public var pinnedAt: String?
+    public var pinnedBy: String?
+    /// Set on a forwarded copy: who wrote the original.
+    public var forwarded: ChatForwarded?
+    /// A preview of the first link in `text`.
+    public var links: [ChatLinkPreview]
 
     /// The text to show a reader of `lang`: its translation when there is one, else `text`.
     public func text(for lang: String?) -> String {
@@ -130,17 +141,21 @@ public struct ChatMessage: Codable, Hashable, Identifiable, Sendable {
     public var isSystem: Bool { kind == "system" }
     public var isDeleted: Bool { deletedAt != nil }
     public var isEdited: Bool { editedAt != nil }
+    public var isPinned: Bool { pinnedAt != nil }
 
     enum CodingKeys: String, CodingKey {
         case id, seq, sender, name, kind, text, metadata, reactions, attachments
         case createdAt = "created_at", editedAt = "edited_at", deletedAt = "deleted_at", visibleTo = "visible_to"
-        case language, translations
+        case language, translations, mentions, forwarded, links
+        case replyTo = "reply_to", pinnedAt = "pinned_at", pinnedBy = "pinned_by"
     }
 
     public init(id: String, seq: Int, sender: String? = nil, name: String? = nil, kind: String = "text", text: String = "",
                 metadata: [String: JSONValue] = [:], createdAt: String? = nil, editedAt: String? = nil, deletedAt: String? = nil,
                 reactions: [String: [String]] = [:], attachments: [ChatAttachment] = [], visibleTo: [String] = [],
-                language: String? = nil, translations: [String: String] = [:]) {
+                language: String? = nil, translations: [String: String] = [:], replyTo: ChatQuote? = nil,
+                mentions: [String] = [], pinnedAt: String? = nil, pinnedBy: String? = nil,
+                forwarded: ChatForwarded? = nil, links: [ChatLinkPreview] = []) {
         self.id = id
         self.seq = seq
         self.sender = sender
@@ -156,6 +171,12 @@ public struct ChatMessage: Codable, Hashable, Identifiable, Sendable {
         self.visibleTo = visibleTo
         self.language = language
         self.translations = translations
+        self.replyTo = replyTo
+        self.mentions = mentions
+        self.pinnedAt = pinnedAt
+        self.pinnedBy = pinnedBy
+        self.forwarded = forwarded
+        self.links = links
     }
 
     public init(from decoder: Decoder) throws {
@@ -178,6 +199,85 @@ public struct ChatMessage: Codable, Hashable, Identifiable, Sendable {
         visibleTo = try c.decodeIfPresent([String].self, forKey: .visibleTo) ?? []
         language = try opt(.language)
         translations = try c.decodeIfPresent([String: String].self, forKey: .translations) ?? [:]
+        replyTo = try c.decodeIfPresent(ChatQuote.self, forKey: .replyTo)
+        mentions = try c.decodeIfPresent([String].self, forKey: .mentions) ?? []
+        pinnedAt = try opt(.pinnedAt)
+        pinnedBy = try opt(.pinnedBy)
+        forwarded = try c.decodeIfPresent(ChatForwarded.self, forKey: .forwarded)
+        links = try c.decodeIfPresent([ChatLinkPreview].self, forKey: .links) ?? []
+    }
+}
+
+/// The quoted message of a reply: `text` is its first 200 characters.
+public struct ChatQuote: Codable, Hashable, Sendable {
+    public var seq: Int
+    public var id: String?
+    public var sender: String?
+    public var name: String?
+    public var text: String
+    /// The first file's name, when the quoted message had files.
+    public var attachment: String?
+    public var contentType: String?
+    /// The quoted message was deleted.
+    public var deleted: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case seq, id, sender, name, text, attachment, deleted, contentType = "content_type"
+    }
+
+    public init(seq: Int, id: String? = nil, sender: String? = nil, name: String? = nil, text: String = "",
+                attachment: String? = nil, contentType: String? = nil, deleted: Bool = false) {
+        self.seq = seq
+        self.id = id
+        self.sender = sender
+        self.name = name
+        self.text = text
+        self.attachment = attachment
+        self.contentType = contentType
+        self.deleted = deleted
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func opt(_ key: CodingKeys) throws -> String? {
+            try c.decodeIfPresent(String.self, forKey: key).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        seq = try c.decodeIfPresent(Int.self, forKey: .seq) ?? 0
+        id = try opt(.id)
+        sender = try opt(.sender)
+        name = try opt(.name)
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        attachment = try opt(.attachment)
+        contentType = try opt(.contentType)
+        deleted = try c.decodeIfPresent(Bool.self, forKey: .deleted) ?? false
+    }
+}
+
+/// Who wrote the original of a forwarded message.
+public struct ChatForwarded: Codable, Hashable, Sendable {
+    public var sender: String?
+    public var name: String?
+
+    public init(sender: String? = nil, name: String? = nil) {
+        self.sender = sender
+        self.name = name
+    }
+}
+
+/// A preview of a link, read by the server. `image` is https.
+public struct ChatLinkPreview: Codable, Hashable, Sendable {
+    public var url: String
+    public var title: String?
+    public var description: String?
+    public var image: String?
+    public var site: String?
+
+    public init(url: String, title: String? = nil, description: String? = nil, image: String? = nil, site: String? = nil) {
+        self.url = url
+        self.title = title
+        self.description = description
+        self.image = image
+        self.site = site
     }
 }
 

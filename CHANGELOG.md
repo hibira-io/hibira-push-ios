@@ -5,7 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - Unreleased
+## [1.5.0] - Unreleased
+
+### Added
+- Chat: quoted replies (`send(replyTo:)`, `ChatMessage.replyTo` as a
+  `ChatQuote`), mentions (`mentions:`, push even to offline members), pins
+  (`pin` / `unpin` / `pins`, `ConversationModel.pin(_:on:)`), forwarding
+  (`forward(_:from:seq:)`, `ChatMessage.forwarded`) and link previews
+  (`ChatMessage.links`, `linkPreview: false` to skip).
+- Chat UI kit: quote in the bubble and a "Replying to" bar in the composer,
+  link preview cards, forwarded label, pinned bar, Reply / Forward / Pin /
+  Unpin in the long-press menu (`onForward`, `pins` on `ConversationView`),
+  `ChatMessageSearch`, `ChatFormat.mergePins`, and 11 new strings in all 7
+  languages.
+
+## [1.4.0] - 2026-12-10
 
 ### Added
 - The `HibiraLiveChat` library: `LiveChatView` (SwiftUI) and

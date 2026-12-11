@@ -23,7 +23,7 @@ Swift Package Manager only. In Xcode choose File > Add Package Dependencies
 and enter `https://github.com/hibira-io/hibira-push-ios`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.4.0")
+.package(url: "https://github.com/hibira-io/hibira-push-ios", from: "1.5.0")
 ```
 
 and add the `HibiraPush` product to your target.
@@ -264,6 +264,16 @@ up. `ChatClient` has every user route: `conversations`, `conversation`,
 the returned `ChatAttachment` in a message). Errors are `ChatError` with
 the HTTP status.
 
+**Replies, mentions, pins, forwards and link previews.**
+`model.send(text, replyTo: 12, mentions: ["bob"])` quotes message 12
+(`message.replyTo` is a `ChatQuote` that follows later edits and deletes)
+and notifies Bob even when he only gets push. `model.pin(seq)` /
+`model.pin(seq, on: false)` pin for everyone (50 per conversation,
+`chat.pins(id)` lists them), `chat.forward(target, from:, seq:)` copies a
+message and its files into another conversation (`message.forwarded` names
+the original sender), and the server adds a preview of the first link to
+`message.links` (`chat.send(..., linkPreview: false)` skips it).
+
 **Translations.** Set the user's language once (`chat.setLanguage("ja")`)
 and messages from others arrive translated a moment later
 (`chat.message_updated`). `message.text(for: "ja")` gives the translation
@@ -280,7 +290,7 @@ registered under the same user ID (`setUserId`).
 
 ### 中文摘要
 
-`HibiraChat` 是 Hibira Chat API 的 iOS / macOS 用戶端，沒有其他相依套件：`ChatClient` 呼叫使用者路由（對話、訊息紀錄、傳送、編輯、刪除、表情回應、檢舉、已讀、輸入中、翻譯、使用者語言、附件上傳），`ChatSocket` 用 `URLSessionWebSocketTask` 連線並以使用者身分登入，收 `chat.*` 即時事件。`ConversationModel`（單一對話：訊息、往前翻頁、輸入中、已讀，重連後自動補齊）和 `ConversationListModel`（含未讀數的對話列表）是可直接給 SwiftUI 用的 `ObservableObject`。App 需要你的後端提供使用者 token（用 app secret 簽的 JWT）和使用者認證端點（`pusher.authenticateUser`）；建立對話、加成員仍由你的後端呼叫。
+`HibiraChat` 是 Hibira Chat API 的 iOS / macOS 用戶端，沒有其他相依套件：`ChatClient` 呼叫使用者路由（對話、訊息紀錄、傳送、引用回覆、@提及、編輯、刪除、釘選、轉傳、連結預覽、表情回應、檢舉、已讀、輸入中、翻譯、使用者語言、附件上傳），`ChatSocket` 用 `URLSessionWebSocketTask` 連線並以使用者身分登入，收 `chat.*` 即時事件。`ConversationModel`（單一對話：訊息、往前翻頁、輸入中、已讀，重連後自動補齊）和 `ConversationListModel`（含未讀數的對話列表）是可直接給 SwiftUI 用的 `ObservableObject`。App 需要你的後端提供使用者 token（用 app secret 簽的 JWT）和使用者認證端點（`pusher.authenticateUser`）；建立對話、加成員仍由你的後端呼叫。
 
 ## Chat UI kit
 
@@ -294,8 +304,11 @@ dependencies):
 - **`ConversationView`**: one conversation: bubbles grouped by sender, day
   separators, older messages as the user scrolls up, "Seen" under your last
   read message, typing indicator, reaction chips, images and files (system
-  file importer built in), edited/deleted states, and a long-press menu to
-  react, copy, edit, delete, translate or report.
+  file importer built in), edited/deleted states, quoted replies, link
+  preview cards, forwarded labels, a pinned bar at the top, and a
+  long-press menu to react, reply, copy, forward, pin, edit, delete,
+  translate or report.
+- **`ChatMessageSearch`**: searches one conversation; `onSelect` gets the hit.
 - **`ChatComposer`**, **`ChatTypingIndicator`**, **`ChatAvatar`** and
   `ChatFormat` on their own, for custom layouts.
 - **`.hibiraChatTheme(...)`**: `ChatColors.light` / `.dark` (follows the
@@ -306,7 +319,7 @@ Using an AI coding assistant? Add the [Hibira MCP server](https://hibira.io/mcp-
 and ask: *"Add a chat tab with Hibira's SwiftUI chat UI kit, with a
 user-token endpoint on my server."*
 
-Add the `HibiraChatUI` product of this package (`from: "1.4.0"`), then:
+Add the `HibiraChatUI` product of this package (`from: "1.5.0"`), then:
 
 ```swift
 import HibiraChat
@@ -337,11 +350,14 @@ Pass `colors: ChatColors.light` with your own `accent` to restyle, `strings:`
 a copy of `ChatStrings.english` with changes to reword, and
 `allowAttachments: false` to hide the file button. The list asks the server
 for each conversation's last message (`include=last_message`);
-`previews: false` skips it.
+`previews: false` skips it. Forward shows in the menu when you pass
+`onForward: { message in pickTarget(message) }` (then call
+`chat.forward(target, from: id, seq: message.seq)`); `pins: false` hides Pin
+and the pinned bar.
 
 ### 中文摘要
 
-`HibiraChatUI` 是現成的 SwiftUI 聊天畫面：`ConversationListView`（對話列表，含最後一則訊息預覽、時間、未讀數）與 `ConversationView`（訊息泡泡、日期分隔、往上捲載入更早訊息、已讀、輸入中、表情回應、圖片與檔案、長按選單可回應／複製／編輯／刪除／翻譯／檢舉）。`.hibiraChatTheme(...)` 可設定淺色／深色、7 種語言字串、使用者名稱與頭像；不需要其他套件。
+`HibiraChatUI` 是現成的 SwiftUI 聊天畫面：`ConversationListView`（對話列表，含最後一則訊息預覽、時間、未讀數）與 `ConversationView`（訊息泡泡、日期分隔、往上捲載入更早訊息、已讀、輸入中、表情回應、圖片與檔案、引用回覆、連結預覽卡、轉傳標示、頂部釘選列，長按選單可回應／回覆／複製／轉傳／釘選／編輯／刪除／翻譯／檢舉），另有 `ChatMessageSearch` 搜尋單一對話。`.hibiraChatTheme(...)` 可設定淺色／深色、7 種語言字串、使用者名稱與頭像；不需要其他套件。
 
 ## Calls
 
